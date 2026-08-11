@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rotary Club Pick'em</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --field:#0B1F17;
+    --field-2:#132C21;
+    --turf-line:#2E5240;
+    --chalk:#F5F1E6;
+    --chalk-dim:#B9C4BC;
+    --amber:#FFB627;
+    --crimson:#C8102E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(180deg, transparent 0 78px, rgba(245,241,230,0.05) 78px 80px),
+      linear-gradient(180deg, var(--field) 0%, #081712 100%);
+    color:var(--chalk);
+    font-family:'Oswald', sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:40px 16px 80px;
+  }
+  .wrap{ width:100%; max-width:640px; }
+
+  /* ---- Header / Jumbotron ---- */
+  header{
+    text-align:center;
+    margin-bottom:34px;
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.32em;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Anton', sans-serif;
+    font-weight:400;
+    font-size:clamp(38px,9vw,58px);
+    letter-spacing:0.02em;
+    margin:0;
+    line-height:0.95;
+    text-shadow: 0 0 18px rgba(255,182,39,0.25);
+  }
+  h1 span{ color:var(--amber); }
+  .cursive{
+    font-family:'Dancing Script', cursive;
+    font-weight:700;
+    font-size:20px;
+    color:var(--amber);
+    letter-spacing:0.01em;
+  }
+
+  /* ---- Game Card ---- */
+  .game{
+    background:linear-gradient(180deg, var(--field-2), rgba(19,44,33,0.6));
+    border:1px solid var(--turf-line);
+    border-radius:6px;
+    padding:20px 20px 22px;
+    margin-bottom:22px;
+    position:relative;
+  }
+  .game-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--chalk-dim);
+    text-transform:uppercase;
+  }
+  .game-head .down{ color:var(--amber); }
+
+  .matchup{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:center;
+    gap:14px;
+  }
+  .team{
+    background:rgba(245,241,230,0.03);
+    border:2px solid var(--turf-line);
+    border-radius:6px;
+    padding:16px 10px;
+    text-align:center;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .team .abbr{
+    font-family:'Anton', sans-serif;
+    font-size:26px;
+    letter-spacing:0.03em;
+    display:block;
+  }
+  .team .name{
+    display:block;
+    font-size:11px;
+    color:var(--chalk-dim);
+    margin-top:4px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .team .record{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--chalk-dim);
+    margin-top:6px;
+    opacity:0.7;
+  }
+
+  /* editable team fields */
+  .editable{
+    outline:none;
+    cursor:default;
+    border-radius:2px;
+    border-bottom:1px dashed transparent;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  body.webmaster-unlocked .editable{ cursor:text; }
+  body.webmaster-unlocked .editable:hover{ border-bottom-color:var(--chalk-dim); }
+  body.webmaster-unlocked .editable:focus{
+    border-bottom-color:var(--amber);
+    background:rgba(255,182,39,0.07);
+  }
+
+  /* ---- Webmaster lock (games only) ---- */
+  .lock-bar{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+  }
+  .lock-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    background:transparent;
+    border:1px solid var(--turf-line);
+    color:var(--chalk-dim);
+    border-radius:20px;
+    padding:7px 16px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .lock-btn:hover{ border-color:var(--amber); color:var(--amber); }
+  .lock-btn.unlocked{
+    border-color:#2EB26E;
+    color:#5FE0A0;
+    background:rgba(46,178,110,0.12);
+  }
+  .lock-status{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--chalk-dim);
+  }
+  .reset-link{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.05em;
+    color:var(--chalk-dim);
+    text-decoration:none;
+    border-bottom:1px dashed var(--turf-line);
+  }
+  .reset-link:hover{ color:var(--amber); border-color:var(--amber); }
+
+  /* yard line divider between games */
+  .yardline{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:-6px 0 22px;
+    color:var(--turf-line);
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.2em;
+  }
+  .yardline::before, .yardline::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:repeating-linear-gradient(90deg, var(--turf-line) 0 6px, transparent 6px 12px);
+  }
+
+  /* ---- Roster ---- */
+  .roster-section{
+    margin-top:8px;
+    margin-bottom:30px;
+  }
+  .roster-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .roster-head .down{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--amber);
+    text-transform:uppercase;
+  }
+  .roster-head-right{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .roster-head .count{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--chalk-dim);
+  }
+  .export-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    background:var(--amber);
+    color:var(--field);
+    border:none;
+    border-radius:20px;
+    padding:7px 14px;
+    cursor:pointer;
+    transition:transform .12s ease, opacity .15s ease;
+    white-space:nowrap;
+  }
+  .export-btn:hover{ transform:translateY(-1px); }
+  .export-btn:active{ transform:translateY(0); }
+  .email-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    background:transparent;
+    border:1px solid var(--amber);
+    color:var(--amber);
+    border-radius:20px;
+    padding:7px 14px;
+    cursor:pointer;
+    transition:transform .12s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .email-btn:hover{ transform:translateY(-1px); background:rgba(255,182,39,0.08); }
+  .email-btn:active{ transform:translateY(0); }
+  .email-status{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    line-height:1.5;
+    color:var(--chalk-dim);
+    margin:-2px 0 12px;
+    min-height:14px;
+  }
+
+  .roster-table-wrap{
+    background:linear-gradient(180deg, var(--field-2), rgba(19,44,33,0.6));
+    border:1px solid var(--turf-line);
+    border-radius:6px;
+    overflow-x:auto;
+  }
+  table.roster{
+    width:100%;
+    border-collapse:collapse;
+    min-width:560px;
+  }
+  table.roster thead th{
+    text-align:left;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--chalk-dim);
+    padding:12px 10px;
+    border-bottom:1px solid var(--turf-line);
+    white-space:nowrap;
+  }
+  table.roster tbody td{
+    padding:8px 10px;
+    border-bottom:1px dashed rgba(245,241,230,0.08);
+    vertical-align:middle;
+  }
+  table.roster tbody tr:last-child td{ border-bottom:none; }
+  table.roster tbody tr:hover{ background:rgba(245,241,230,0.03); }
+
+  .name-input{
+    width:100%;
+    min-width:120px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid transparent;
+    color:var(--chalk);
+    font-family:'Oswald', sans-serif;
+    font-size:14px;
+    padding:6px 2px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  .name-input::placeholder{ color:rgba(185,196,188,0.4); }
+  .name-input:focus{ border-bottom-color:var(--amber); }
+
+  .pick-input{
+    width:100%;
+    min-width:90px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid transparent;
+    color:var(--chalk);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    padding:6px 2px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  .pick-input::placeholder{ color:rgba(185,196,188,0.4); }
+  .pick-input:focus{ border-bottom-color:var(--amber); }
+
+  .points-input{
+    width:70px;
+    background:rgba(245,241,230,0.9);
+    border:1px solid var(--turf-line);
+    border-radius:4px;
+    color:#000;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    padding:6px 8px;
+    outline:none;
+    text-align:center;
+    transition:border-color .15s ease;
+  }
+  .points-input:focus{ border-color:var(--amber); }
+
+  .row-remove{
+    background:transparent;
+    border:none;
+    color:var(--chalk-dim);
+    font-size:16px;
+    cursor:pointer;
+    padding:4px 8px;
+    line-height:1;
+    border-radius:4px;
+    transition:color .15s ease, background .15s ease;
+  }
+  .row-remove:hover{ color:var(--crimson); background:rgba(200,16,46,0.1); }
+
+  .add-member-row{
+    padding:14px 10px;
+    text-align:center;
+  }
+  .add-member-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    background:transparent;
+    border:1.5px dashed var(--turf-line);
+    color:var(--chalk-dim);
+    border-radius:6px;
+    padding:10px 18px;
+    cursor:pointer;
+    width:100%;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .add-member-btn:hover{
+    border-color:var(--amber);
+    color:var(--amber);
+    background:rgba(255,182,39,0.05);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span class="cursive">Rotary Club</span></div>
+    <h1>PICK<span>&rsquo;</span>EM</h1>
+  </header>
+
+  <div class="lock-bar">
+    <button class="lock-btn" id="lockBtn">&#128274; Webmaster Edit</button>
+    <span class="lock-status" id="lockStatus">Matchups are view-only until unlocked</span>
+    <a href="#" class="reset-link" id="resetLink" style="display:none;">Reset to defaults</a>
+  </div>
+
+  <!-- Game 1 -->
+  <div class="game" data-game="1">
+    <div class="game-head"><span class="down">Game 1</span></div>
+    <div class="matchup">
+      <div class="team" data-team="KC">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">KC</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">Chiefs</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">11&ndash;6</span>
+      </div>
+      <div class="team" data-team="BUF">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">BUF</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">Bills</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">13&ndash;4</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="yardline"></div>
+
+  <!-- Game 2 -->
+  <div class="game" data-game="2">
+    <div class="game-head"><span class="down">Game 2</span></div>
+    <div class="matchup">
+      <div class="team" data-team="SF">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">SF</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">49ers</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">12&ndash;5</span>
+      </div>
+      <div class="team" data-team="LAR">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">LAR</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">Rams</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">10&ndash;7</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="yardline"></div>
+
+  <!-- Game 3 -->
+  <div class="game" data-game="3">
+    <div class="game-head"><span class="down">Game 3</span></div>
+    <div class="matchup">
+      <div class="team" data-team="PHI">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">PHI</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">Eagles</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">12&ndash;5</span>
+      </div>
+      <div class="team" data-team="DAL">
+        <span class="abbr editable" contenteditable="false" spellcheck="false">DAL</span>
+        <span class="name editable" contenteditable="false" spellcheck="false">Cowboys</span>
+        <span class="record editable" contenteditable="false" spellcheck="false">9&ndash;8</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roster -->
+  <div class="roster-section">
+    <div class="roster-head">
+      <span class="down">Pool Roster</span>
+      <div class="roster-head-right">
+        <span class="count" id="rosterCount">0 members</span>
+        <button class="export-btn" id="exportCsvBtn">Export CSV</button>
+        <button class="email-btn" id="emailBtn">Email (Desktop)</button>
+        <button class="email-btn" id="emailWebBtn">Email (Cloud)</button>
+      </div>
+    </div>
+    <div class="email-status" id="emailStatus"></div>
+    <div class="roster-table-wrap">
+      <table class="roster">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Game 1</th>
+            <th>Game 2</th>
+            <th>Game 3</th>
+            <th>Total Points</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rosterBody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6" class="add-member-row">
+              <button class="add-member-btn" id="addMemberBtn">+ Add Member</button>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Only the webmaster can edit the 3 game matchups. Everything else on the
+  // page (roster, Export CSV, Email buttons) stays open to everyone.
+  // Note: this is a simple client-side check, not real security — anyone
+  // who views the page source can see the password. It's meant to stop
+  // casual visitors from editing the matchups, not a determined snoop.
+  const WEBMASTER_PASSWORD = '51861306';
+  let webmasterUnlocked = false;
+
+  const lockBtn = document.getElementById('lockBtn');
+  const lockStatus = document.getElementById('lockStatus');
+
+  function setWebmasterUnlocked(enabled){
+    webmasterUnlocked = enabled;
+    document.body.classList.toggle('webmaster-unlocked', enabled);
+    document.querySelectorAll('.game .editable').forEach(el => {
+      el.setAttribute('contenteditable', enabled ? 'true' : 'false');
+    });
+    lockBtn.classList.toggle('unlocked', enabled);
+    lockBtn.innerHTML = enabled ? '&#128275; Lock Matchups' : '&#128274; Webmaster Edit';
+    lockStatus.textContent = enabled
+      ? 'Unlocked \u2014 matchup edits now save automatically to this browser'
+      : 'Matchups are view-only until unlocked';
+    document.getElementById('resetLink').style.display = enabled ? 'inline' : 'none';
+  }
+
+  lockBtn.addEventListener('click', () => {
+    if(webmasterUnlocked){ setWebmasterUnlocked(false); return; }
+    const pw = window.prompt('Enter the webmaster password to edit the matchups:');
+    if(pw === null) return;
+    if(pw === WEBMASTER_PASSWORD){
+      setWebmasterUnlocked(true);
+    } else {
+      lockStatus.textContent = 'Incorrect password.';
+    }
+  });
+
+  /* ---- Matchup persistence: saved edits survive a reload on this browser ---- */
+  const MATCHUP_STORAGE_KEY = 'rotaryPickemMatchups';
+  const DEFAULT_MATCHUPS = {
+    1: { away:{abbr:'KC',  name:'Chiefs',   record:'11\u20136'}, home:{abbr:'BUF', name:'Bills',   record:'13\u20134'} },
+    2: { away:{abbr:'SF',  name:'49ers',    record:'12\u20135'}, home:{abbr:'LAR', name:'Rams',    record:'10\u20137'} },
+    3: { away:{abbr:'PHI', name:'Eagles',   record:'12\u20135'}, home:{abbr:'DAL', name:'Cowboys', record:'9\u20138'} }
+  };
+
+  function collectMatchups(){
+    const data = {};
+    [1, 2, 3].forEach(g => {
+      const gameEl = document.querySelector('.game[data-game="' + g + '"]');
+      const teams = gameEl.querySelectorAll('.team');
+      const readTeam = (teamEl) => ({
+        abbr: teamEl.querySelector('.abbr').textContent.trim(),
+        name: teamEl.querySelector('.name').textContent.trim(),
+        record: teamEl.querySelector('.record').textContent.trim()
+      });
+      data[g] = { away: readTeam(teams[0]), home: readTeam(teams[1]) };
+    });
+    return data;
+  }
+
+  function applyMatchups(data){
+    [1, 2, 3].forEach(g => {
+      if(!data[g]) return;
+      const gameEl = document.querySelector('.game[data-game="' + g + '"]');
+      if(!gameEl) return;
+      const teams = gameEl.querySelectorAll('.team');
+      const writeTeam = (teamEl, info) => {
+        if(!info) return;
+        if(info.abbr) teamEl.querySelector('.abbr').textContent = info.abbr;
+        if(info.name) teamEl.querySelector('.name').textContent = info.name;
+        if(info.record) teamEl.querySelector('.record').textContent = info.record;
+      };
+      writeTeam(teams[0], data[g].away);
+      writeTeam(teams[1], data[g].home);
+    });
+  }
+
+  function saveMatchups(){
+    try{
+      localStorage.setItem(MATCHUP_STORAGE_KEY, JSON.stringify(collectMatchups()));
+    }catch(e){ /* storage unavailable — edits just won't persist across reloads */ }
+  }
+
+  function loadSavedMatchups(){
+    try{
+      const raw = localStorage.getItem(MATCHUP_STORAGE_KEY);
+      if(raw) applyMatchups(JSON.parse(raw));
+    }catch(e){ /* ignore bad/unavailable data, defaults stay in place */ }
+  }
+
+  loadSavedMatchups();
+
+  document.querySelectorAll('.game .editable').forEach(el => {
+    el.addEventListener('input', () => {
+      if(webmasterUnlocked) saveMatchups();
+    });
+  });
+
+  const resetLink = document.getElementById('resetLink');
+  resetLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    if(!webmasterUnlocked) return;
+    applyMatchups(DEFAULT_MATCHUPS);
+    try{ localStorage.removeItem(MATCHUP_STORAGE_KEY); }catch(err){ /* ignore */ }
+    lockStatus.textContent = 'Reset to default matchups.';
+  });
+
+  /* ---- Team field editing: Enter confirms an edit instead of adding a line break ---- */
+  document.querySelectorAll('.game').forEach(gameEl => {
+    gameEl.querySelectorAll('.editable').forEach(el => {
+      el.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter'){ e.preventDefault(); el.blur(); }
+      });
+    });
+  });
+
+  /* ---- Roster ---- */
+  let members = [];
+  let nextId = 1;
+
+  function addMember(){
+    members.push({ id: nextId++, name:'', picks:{1:'', 2:'', 3:''}, points:0 });
+    renderRoster();
+  }
+
+  function removeMember(id){
+    members = members.filter(m => m.id !== id);
+    renderRoster();
+  }
+
+  function buildPickInput(member, gameNum){
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'pick-input';
+    input.placeholder = 'Pick';
+    input.value = member.picks[gameNum] || '';
+    input.addEventListener('input', () => { member.picks[gameNum] = input.value; });
+    return input;
+  }
+
+  function renderRoster(){
+    const body = document.getElementById('rosterBody');
+    body.innerHTML = '';
+    members.forEach(member => {
+      const tr = document.createElement('tr');
+
+      const nameTd = document.createElement('td');
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'name-input';
+      nameInput.placeholder = 'Member name';
+      nameInput.value = member.name;
+      nameInput.addEventListener('input', () => { member.name = nameInput.value; });
+      nameTd.appendChild(nameInput);
+      tr.appendChild(nameTd);
+
+      [1,2,3].forEach(g => {
+        const td = document.createElement('td');
+        td.appendChild(buildPickInput(member, g));
+        tr.appendChild(td);
+      });
+
+      const pointsTd = document.createElement('td');
+      const pointsInput = document.createElement('input');
+      pointsInput.type = 'number';
+      pointsInput.className = 'points-input';
+      pointsInput.min = '0';
+      pointsInput.value = member.points;
+      pointsInput.addEventListener('input', () => {
+        member.points = pointsInput.value === '' ? 0 : Number(pointsInput.value);
+      });
+      pointsTd.appendChild(pointsInput);
+      tr.appendChild(pointsTd);
+
+      const removeTd = document.createElement('td');
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'row-remove';
+      removeBtn.innerHTML = '&times;';
+      removeBtn.title = 'Remove member';
+      removeBtn.addEventListener('click', () => removeMember(member.id));
+      removeTd.appendChild(removeBtn);
+      tr.appendChild(removeTd);
+
+      body.appendChild(tr);
+    });
+
+    document.getElementById('rosterCount').textContent =
+      members.length + (members.length === 1 ? ' member' : ' members');
+  }
+
+  document.getElementById('addMemberBtn').addEventListener('click', addMember);
+
+  /* ---- CSV Export ---- */
+  function csvEscape(value){
+    const str = String(value === undefined || value === null ? '' : value);
+    if(/[",\r\n]/.test(str)){
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function buildRosterRows(){
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US');
+    const timeStr = now.toLocaleTimeString('en-US');
+
+    const rows = [
+      ['Date', 'Time', 'Member Name', 'Game Bracket', 'Game Selection', 'Total Points']
+    ];
+
+    members.forEach(member => {
+      [1, 2, 3].forEach(g => {
+        rows.push([
+          dateStr,
+          timeStr,
+          member.name || '',
+          'Game ' + g,
+          member.picks[g] || '',
+          member.points
+        ]);
+      });
+    });
+
+    return rows;
+  }
+
+  function exportRosterCSV(){
+    const rows = buildRosterRows();
+    const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pickem-picks-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('exportCsvBtn').addEventListener('click', exportRosterCSV);
+
+  /* ---- Email Roster ---- */
+  const EMAIL_RECIPIENT = 'Johncurtinsr@att.net';
+  const EMAIL_SUBJECT = "Rotary Club Pick'em - Roster Export";
+  // Most browsers/email clients start truncating or rejecting long mailto:
+  // or webmail compose URLs somewhere around 1,800-2,000 characters.
+  // Stay safely under that for both paths.
+  const LINK_SAFE_LIMIT = 1800;
+
+  function copyText(text){
+    // Clipboard API first (works on any modern, HTTPS-served browser).
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+    }
+    // Fallback for older browsers / non-secure contexts.
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Promise.resolve(ok);
+    }catch(e){
+      return Promise.resolve(false);
+    }
+  }
+
+  // Builds a body-param string trimmed to fit under a given full-URL length,
+  // appending a note (and adjusting the trim point) if it had to cut anything.
+  function fitBodyToUrl(baseUrl, fullBody, limit){
+    let bodyForLink = fullBody;
+    let truncated = false;
+    let url = baseUrl + encodeURIComponent(bodyForLink);
+
+    while(url.length > limit && bodyForLink.length > 0){
+      bodyForLink = bodyForLink.slice(0, bodyForLink.length - 200);
+      truncated = true;
+      url = baseUrl + encodeURIComponent(
+        bodyForLink + '\n\n[Roster truncated for length \u2014 full data copied to your clipboard]'
+      );
+    }
+    return { url, truncated };
+  }
+
+  function reportEmailStatus(destinationLabel, truncated, copied){
+    const emailStatus = document.getElementById('emailStatus');
+    if(!emailStatus) return;
+    if(copied){
+      emailStatus.textContent = truncated
+        ? 'Opened ' + destinationLabel + ' (roster was long, so it was trimmed there) \u2014 the full roster is on your clipboard to paste in.'
+        : 'Opened ' + destinationLabel + ' \u2014 the roster is also on your clipboard just in case.';
+    } else {
+      emailStatus.textContent = 'Tried to open ' + destinationLabel + '. If nothing happened, use Export CSV and attach it manually.';
+    }
+  }
+
+  // Native / desktop mail app (Outlook desktop, Apple Mail, Thunderbird,
+  // or whatever the OS has set as the default mailto: handler).
+  function emailViaDesktopApp(){
+    const rows = buildRosterRows();
+    const fullBody = rows.map(r => r.join(', ')).join('\n');
+    const baseUrl = 'mailto:' + EMAIL_RECIPIENT + '?subject=' + encodeURIComponent(EMAIL_SUBJECT) + '&body=';
+    const { url, truncated } = fitBodyToUrl(baseUrl, fullBody, LINK_SAFE_LIMIT);
+
+    // A real anchor click hands off to the OS mail handler more consistently
+    // across browsers than setting window.location.href directly.
+    const link = document.createElement('a');
+    link.href = url;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    copyText(fullBody).then((copied) => {
+      reportEmailStatus('your default email app', truncated, copied);
+    });
+  }
+
+  // Outlook on the web (Microsoft 365 cloud) via Microsoft's documented
+  // compose deep link. Opens in a new tab; if the person isn't already
+  // signed into Microsoft 365 in that browser, it'll prompt them to sign
+  // in first, then land on a pre-filled compose window.
+  function emailViaOutlookWeb(){
+    const rows = buildRosterRows();
+    const fullBody = rows.map(r => r.join(', ')).join('\n');
+    const baseUrl = 'https://outlook.office.com/mail/deeplink/compose?to='
+      + encodeURIComponent(EMAIL_RECIPIENT)
+      + '&subject=' + encodeURIComponent(EMAIL_SUBJECT)
+      + '&body=';
+    const { url, truncated } = fitBodyToUrl(baseUrl, fullBody, LINK_SAFE_LIMIT);
+
+    window.open(url, '_blank', 'noopener');
+
+    copyText(fullBody).then((copied) => {
+      reportEmailStatus('Outlook on the web', truncated, copied);
+    });
+  }
+
+  document.getElementById('emailBtn').addEventListener('click', emailViaDesktopApp);
+  document.getElementById('emailWebBtn').addEventListener('click', emailViaOutlookWeb);
+
+  // seed with a couple of empty rows to start
+  addMember();
+  addMember();
+  addMember();
+</script>
+
+</body>
+</html>
